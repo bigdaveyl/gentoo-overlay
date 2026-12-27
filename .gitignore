@@ -1,0 +1,20 @@
+# Generated Portage metadata
+/metadata/md5-cache/
+/metadata/cache/
+/metadata/timestamp*
+/metadata/pkg_desc_index
+
+# Editor temporary files
+*~
+*.swp
+*.swo
+.#*
+\#*\#
+
+# Patch leftovers
+*.orig
+*.rej
+
+# Temporary files
+*.tmp
+*.bak
