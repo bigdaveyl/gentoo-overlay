@@ -196,6 +196,12 @@ src_prepare() {
 	# Perl bits need to go into vendor_perl and not site_perl
 	sed -e "s:pure_install:pure_install INSTALLDIRS=vendor:" \
 		-i "${S}"/bindings/perl/Makefile || die "Cannot convert site_perl to vendor_perl!"
+
+    # Forward Vulkan configuration to bundled FFmpeg
+    sed -i \
+        -e 's/^ffmpeg_optenable vdpau libxml2 libass dxva2$/& vulkan/' \
+        "${S}"/configure ||
+        die "Failed to patch FFmpeg Vulkan configuration"
 }
 
 src_configure() {
