@@ -7,7 +7,7 @@ inherit acct-user
 
 DESCRIPTION="Mythtv mythbackend server/daemon user"
 ACCT_USER_ID=1002
-ACCT_USER_GROUPS=( mythtv video audio cdrom dialout cdrw plugdev i2c netdev scanner tty )
+ACCT_USER_GROUPS=( mythtv video audio cdrom dialout plugdev i2c netdev scanner tty )
 ACCT_USER_SHELL=/bin/bash
 ACCT_USER_HOME=/home/mythtv
 
