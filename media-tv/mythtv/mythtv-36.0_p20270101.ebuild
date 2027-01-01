@@ -12,15 +12,15 @@ inherit qmake-utils readme.gentoo-r1 systemd toolchain-funcs user-info
 DESCRIPTION="Open Source DVR and media center hub"
 HOMEPAGE="https://www.mythtv.org https://github.com/MythTV/mythtv"
 if [[ ${PV} == *_p* ]] ; then
-	# https://github.com/MythTV/mythtv/tree/fixes/35
-	MY_COMMIT="cf1312c0fdd1a3527d40d2d55194ba69c41c2c95"
+	# https://github.com/MythTV/mythtv/tree/fixes/36
+	MY_COMMIT="bf3cdd16edccc4ec390a35241f3d738e66cea98b"
 	SRC_URI="https://github.com/MythTV/mythtv/archive/${MY_COMMIT}.tar.gz -> ${P}.tar.gz"
 	# mythtv and mythplugins are separate builds in the github MythTV project
 	S="${WORKDIR}/mythtv-${MY_COMMIT}/mythtv"
 else
 	SRC_URI="https://github.com/MythTV/mythtv/archive/v${PV}.tar.gz -> ${P}.tar.gz"
 	# mythtv and mythplugins are separate builds in the github mythtv project
-	S="${WORKDIR}/${P}/mythtv"
+	S="${WORKDIR}/${PV}/mythtv"
 fi
 
 LICENSE="GPL-2+"
@@ -31,8 +31,12 @@ IUSE_INPUT_DEVICES="input_devices_joystick"
 IUSE_VIDEO_CAPTURE_DEVICES="v4l ieee1394 hdhomerun vbox ceton"
 IUSE="alsa asi autostart cdda cdr cec cpu_flags_ppc_altivec debug dvd dvb exif jack java"
 IUSE+=" +lame lcd libass lirc nvdec +opengl oss perl pulseaudio python raw systemd vaapi vdpau vpx"
-IUSE+=" +wrapper x264 x265 +xml xmltv +xvid +X zeroconf"
-IUSE+=" aom dav1d drm egl fontconfig udf vulkan fftw"
+IUSE+=" +wrapper x264 x265 +xml xmltv +xvid +X zeroconf wayland"
+IUSE+=" aom dav1d drm egl fontconfig udf vulkan fftw freetype zlib webengine taglib sqlite glslang"
+IUSE+=" cpu_flags_x86_3dnow cpu_flags_x86_3dnowext cpu_flags_x86_aes cpu_flags_x86_avx"
+IUSE+=" cpu_flags_x86_avx2 cpu_flags_x86_fma3 cpu_flags_x86_fma4 cpu_flags_x86_mmx"
+IUSE+=" cpu_flags_x86_mmxext cpu_flags_x86_sse cpu_flags_x86_sse2 cpu_flags_x86_sse3"
+IUSE+=" cpu_flags_x86_sse4_2 cpu_flags_x86_ssse3 cpu_flags_x86_xop"
 IUSE+=" ${IUSE_INPUT_DEVICES} ${IUSE_VIDEO_CAPTURE_DEVICES}"
 REQUIRED_USE="
 	cdr? ( cdda )
@@ -41,6 +45,7 @@ REQUIRED_USE="
 RDEPEND="
 	acct-user/mythtv
 	dev-libs/glib:2
+	net-libs/gnutls
 	dev-libs/lzo:2
 	dev-libs/libzip:=
 	dev-qt/qtbase:6[dbus,gui,mysql,network,sql,xml,widgets]
@@ -49,12 +54,12 @@ RDEPEND="
 	media-fonts/liberation-fonts
 	media-fonts/tex-gyre
 	media-gfx/exiv2:=
-	media-libs/freetype:2
+	freetype? ( media-libs/freetype:2 )
 	media-libs/libbluray:=[java?]
 	media-libs/libsamplerate
 	media-libs/libsoundtouch:=
-	media-libs/taglib:=
-	virtual/zlib:=
+	taglib? ( media-libs/taglib:= )
+	zlib? ( virtual/zlib:= )
 	alsa? ( media-libs/alsa-lib )
 	autostart? (
 		net-dialup/mingetty
@@ -118,8 +123,16 @@ RDEPEND="
 		media-libs/vulkan-layers
 		media-libs/vulkan-loader
 	)
+	glslang? ( dev-util/glslang )
 	egl? ( media-libs/mesa[egl(+)] )
 	fftw? ( sci-libs/fftw:3.0=[threads] )
+	webengine? ( dev-qt/qtwebengine )
+	sqlite? ( dev-db/sqlite )
+	wayland? (
+		dev-libs/wayland
+		dev-libs/wayland-protocols
+		dev-qt/qtwayland
+	)
 "
 DEPEND="
 	${RDEPEND}
@@ -151,12 +164,6 @@ BDEPEND="
 		')
 	)
 "
-
-PATCHES=(
-	"${FILESDIR}"/${PN}-33.1-libva.patch
-	"${FILESDIR}"/${PN}-35.no-ant-java-required-if-use-system-libblur.patch
-	"${FILESDIR}"/${PN}-35.freemheg-update-visibility-of-MHCreateEngine-MHSetLo.patch
-)
 
 python_check_deps() {
 	use python || return 0
@@ -232,14 +239,31 @@ src_configure() {
 		myconf+=( --cpu="${i}" )
 		break
 	done
-	myconf+=( $(use_enable cpu_flags_ppc_altivec altivec) )
+	myconf+=(
+		$(use_enable cpu_flags_ppc_altivec altivec)
+		$(use_enable cpu_flags_x86_3dnow amd3dnow)
+		$(use_enable cpu_flags_x86_3dnowext amd3dnowext)
+		$(use_enable cpu_flags_x86_aes aesni)
+		$(use_enable cpu_flags_x86_avx avx)
+		$(use_enable cpu_flags_x86_avx2 avx2)
+		$(use_enable cpu_flags_x86_fma3 fma3)
+		$(use_enable cpu_flags_x86_fma4 fma4)
+		$(use_enable cpu_flags_x86_mmx mmx)
+		$(use_enable cpu_flags_x86_mmxext mmxext)
+		$(use_enable cpu_flags_x86_sse sse)
+		$(use_enable cpu_flags_x86_sse2 sse2)
+		$(use_enable cpu_flags_x86_sse3 sse3)
+		$(use_enable cpu_flags_x86_sse4_2 sse42)
+		$(use_enable cpu_flags_x86_ssse3 ssse3)
+		$(use_enable cpu_flags_x86_xop xop)
+	)
 
 	# Sound Output Support
 	myconf+=(
 		$(use_enable oss audio-oss)
-
 		$(use_enable alsa audio-alsa)
 		$(use_enable jack audio-jack)
+		$(use_enable pulseaudio audio-pulse)
 		$(use_enable pulseaudio audio-pulseoutput)
 	)
 
@@ -249,18 +273,37 @@ src_configure() {
 		$(use_enable input_devices_joystick joystick-menu)
 		$(use_enable cec libcec)
 		$(use_enable ieee1394 firewire)
-		$(use_enable ieee1394 libiec61883)
+		$(use_enable ieee1394 firewire_linux)
 		$(use_enable hdhomerun)
 		$(use_enable vbox)
 		$(use_enable ceton)
 		$(use_enable v4l v4l2)
 		$(use_enable dvb)
+		$(use_enable dvb mheg)
 		$(use_enable asi)
+	)
+
+	myconf+=( --enable-iptv )
+	myconf+=( --enable-satip )
+	myconf+=( --enable-qtdbus )
+	myconf+=( --enable-gnutls )
+
+	myconf+=(
+		$(use_enable sqlite sqlite3)
+	)
+
+	myconf+=(
+		$(use_enable webengine qtwebengine)
+	)
+
+	myconf+=(
+		$(use_enable taglib taglib)
 	)
 
 	# Video Output Support
 	myconf+=(
 		$(use_enable X x11)
+		$(use_enable wayland waylandextras)
 	)
 
 	# Hardware accelerators
@@ -269,9 +312,10 @@ src_configure() {
 		$(use_enable vaapi)
 		$(use_enable vdpau)
 		$(use_enable opengl)
-		$(use_enable egl egl)
-		$(use_enable libass)
+		$(use_enable vulkan)
+		$(use_enable opengl egl)
 		$(use_enable drm)
+		$(use_enable drm drm_video)
 	)
 
 	# System tools
@@ -281,7 +325,6 @@ src_configure() {
 		$(use_enable xml libxml2)
 		$(use_enable zeroconf libdns-sd)
 		$(use_enable fontconfig)
-		$(use_enable fontconfig libfontconfig)
 	)
 
 	# Bindings
@@ -299,12 +342,11 @@ src_configure() {
 	use python && myconf+=( --python="${EPYTHON}" )
 	myconf+=( $(use_enable java bdjava) )
 
-	use vulkan && myconf+=( --enable-vulkan )
-
 	# External codec library options (used for mythffmpeg and streaming transcode)
 	# lame is required for some broadcasts for silence detection of commercials
 	# default enable in IUSE with +lame
 	myconf+=(
+		$(use_enable glslang libglslang)
 		$(use_enable lame libmp3lame)
 		$(use_enable xvid libxvid)
 		$(use_enable x264 libx264)
@@ -313,7 +355,36 @@ src_configure() {
 		$(use_enable udf system_libudfread)
 		$(use_enable aom libaom)
 		$(use_enable dav1d libdav1d)
+		$(use_enable alsa)
+		$(use_enable libass)
+		$(use_enable fontconfig libfontconfig)
+		$(use_enable freetype libfreetype)
+		$(use_enable zlib)
+		$(use_enable pulseaudio libpulse)
 	)
+
+	if use vaapi && use drm ; then
+		myconf+=( --enable-vaapi_drm )
+	else
+		myconf+=( --disable-vaapi_drm )
+	fi
+
+	if use vaapi && use X ; then
+		myconf+=( --enable-vaapi_x11 )
+	else
+		myconf+=( --disable-vaapi_x11 )
+	fi
+
+	if use vaapi && use opengl ; then
+		myconf+=( --enable-vaapi_glx )
+	else
+		myconf+=( --disable-vaapi_glx )
+	fi
+
+	myconf+=( --enable-asm )
+	myconf+=( --enable-x86asm )
+	myconf+=(  --disable-dxva2 )
+
 
 	# Clean up DSO load times and other compiler bits
 	myconf+=( --enable-symbol-visibility )
@@ -330,8 +401,6 @@ src_configure() {
 		myconf+=( --enable-cross-compile --arch=$(tc-arch-kernel) )
 		myconf+=( --cross-prefix="${CHOST}"- )
 	fi
-
-	myconf+=( --enable-qtscript )
 
 	# econf sets these options that are not handled by configure:
 	# --build --host --infodir --localstatedir --sysconfdir
