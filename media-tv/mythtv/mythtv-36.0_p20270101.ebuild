@@ -65,7 +65,6 @@ IUSE="
 	wrapper +xml xmltv zeroconf
 "
 REQUIRED_USE="
-	|| ( opengl vulkan )
 	glslang? ( vulkan )
 	autostart? ( X )
 	python? ( ${PYTHON_REQUIRED_USE} )
@@ -109,7 +108,7 @@ RDEPEND="
 	libass? ( media-libs/libass:= )
 	lirc? ( app-misc/lirc )
 	nvdec? ( x11-drivers/nvidia-drivers )
-	opengl? ( 
+	opengl? (
 		dev-qt/qtbase:6[opengl]
 		virtual/opengl
 	)
