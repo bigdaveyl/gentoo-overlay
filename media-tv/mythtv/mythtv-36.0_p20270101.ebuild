@@ -1,45 +1,74 @@
-# Copyright 1999-2026 Gentoo Authors
+# Copyright 1999-2027 Gentoo Authors
 # Distributed under the terms of the GNU General Public License v2
 
 EAPI=8
 
-DISABLE_AUTOFORMATTING="yes"
 PYTHON_COMPAT=( python3_{11..14} )
 
-inherit edo flag-o-matic python-any-r1 java-pkg-opt-2
-inherit qmake-utils readme.gentoo-r1 systemd toolchain-funcs user-info
+inherit edo flag-o-matic python-single-r1 java-pkg-opt-2
+inherit qmake-utils systemd toolchain-funcs user-info
 
 DESCRIPTION="Open Source DVR and media center hub"
 HOMEPAGE="https://www.mythtv.org https://github.com/MythTV/mythtv"
-if [[ ${PV} == *_p* ]] ; then
-	# https://github.com/MythTV/mythtv/tree/fixes/36
-	MY_COMMIT="bf3cdd16edccc4ec390a35241f3d738e66cea98b"
-	SRC_URI="https://github.com/MythTV/mythtv/archive/${MY_COMMIT}.tar.gz -> ${P}.tar.gz"
-	# mythtv and mythplugins are separate builds in the github MythTV project
-	S="${WORKDIR}/mythtv-${MY_COMMIT}/mythtv"
+if [[ ${PV} == *_p* ]]; then
+    MY_COMMIT="bf3cdd16edccc4ec390a35241f3d738e66cea98b"
+    MY_REF="${MY_COMMIT}"
+    MY_SOURCE="${MY_COMMIT}"
 else
-	SRC_URI="https://github.com/MythTV/mythtv/archive/v${PV}.tar.gz -> ${P}.tar.gz"
-	# mythtv and mythplugins are separate builds in the github mythtv project
-	S="${WORKDIR}/${PV}/mythtv"
+    MY_REF="v${PV}"
+    MY_SOURCE="${PV}"
 fi
+
+SRC_URI="https://github.com/MythTV/mythtv/archive/${MY_REF}.tar.gz -> ${P}.tar.gz"
+S="${WORKDIR}/mythtv-${MY_SOURCE}/mythtv"
 
 LICENSE="GPL-2+"
 SLOT="0"
 KEYWORDS="~amd64 ~x86"
 
-IUSE_INPUT_DEVICES="input_devices_joystick"
-IUSE_VIDEO_CAPTURE_DEVICES="v4l ieee1394 hdhomerun vbox ceton"
-IUSE="alsa asi autostart cdda cdr cec cpu_flags_ppc_altivec debug dvd dvb exif jack java"
-IUSE+=" +lame lcd libass lirc nvdec +opengl oss perl pulseaudio python raw systemd vaapi vdpau vpx"
-IUSE+=" +wrapper x264 x265 +xml xmltv +xvid +X zeroconf wayland"
-IUSE+=" aom dav1d drm egl fontconfig udf vulkan fftw freetype zlib webengine taglib sqlite glslang"
-IUSE+=" cpu_flags_x86_3dnow cpu_flags_x86_3dnowext cpu_flags_x86_aes cpu_flags_x86_avx"
-IUSE+=" cpu_flags_x86_avx2 cpu_flags_x86_fma3 cpu_flags_x86_fma4 cpu_flags_x86_mmx"
-IUSE+=" cpu_flags_x86_mmxext cpu_flags_x86_sse cpu_flags_x86_sse2 cpu_flags_x86_sse3"
-IUSE+=" cpu_flags_x86_sse4_2 cpu_flags_x86_ssse3 cpu_flags_x86_xop"
-IUSE+=" ${IUSE_INPUT_DEVICES} ${IUSE_VIDEO_CAPTURE_DEVICES}"
+IUSE_AUDIO="alsa jack oss pulseaudio"
+IUSE_INPUT="cec input_devices_joystick lirc"
+IUSE_CAPTURE="asi ceton dvb hdhomerun ieee1394 v4l vbox"
+IUSE_VIDEO="drm egl glslang nvdec +opengl vaapi vdpau vulkan wayland +X"
+IUSE_CODECS="aom dav1d +lame vpx x264 x265 +xvid"
+IUSE_BINDINGS="java perl python"
+IUSE_CPU="
+	cpu_flags_ppc_altivec
+	cpu_flags_x86_3dnow
+	cpu_flags_x86_3dnowext
+	cpu_flags_x86_aes
+	cpu_flags_x86_avx
+	cpu_flags_x86_avx2
+	cpu_flags_x86_fma3
+	cpu_flags_x86_fma4
+	cpu_flags_x86_mmx
+	cpu_flags_x86_mmxext
+	cpu_flags_x86_sse
+	cpu_flags_x86_sse2
+	cpu_flags_x86_sse3
+	cpu_flags_x86_sse4_2
+	cpu_flags_x86_ssse3
+	cpu_flags_x86_xop
+"
+
+IUSE="
+	${IUSE_AUDIO}
+	${IUSE_INPUT}
+	${IUSE_CAPTURE}
+	${IUSE_VIDEO}
+	${IUSE_CODECS}
+	${IUSE_BINDINGS}
+	${IUSE_CPU}
+
+	autostart debug dvd fontconfig lcd libass
+	sqlite systemd taglib udf webengine
+	wrapper +xml xmltv zeroconf
+"
 REQUIRED_USE="
-	cdr? ( cdda )
+	|| ( opengl vulkan )
+	glslang? ( vulkan )
+	autostart? ( X )
+	python? ( ${PYTHON_REQUIRED_USE} )
 "
 
 RDEPEND="
@@ -54,12 +83,12 @@ RDEPEND="
 	media-fonts/liberation-fonts
 	media-fonts/tex-gyre
 	media-gfx/exiv2:=
-	freetype? ( media-libs/freetype:2 )
+	media-libs/freetype:2
 	media-libs/libbluray:=[java?]
 	media-libs/libsamplerate
 	media-libs/libsoundtouch:=
 	taglib? ( media-libs/taglib:= )
-	zlib? ( virtual/zlib:= )
+	virtual/zlib:=
 	alsa? ( media-libs/alsa-lib )
 	autostart? (
 		net-dialup/mingetty
@@ -67,11 +96,7 @@ RDEPEND="
 		x11-wm/evilwm
 	)
 	cec? ( dev-libs/libcec )
-	dvd? (
-		dev-libs/libcdio:=
-		media-libs/libdvdcss
-		sys-fs/udisks:2
-	)
+	dvd? ( media-libs/libdvdcss )
 	hdhomerun? ( media-libs/libhdhomerun )
 	ieee1394? (
 		media-libs/libiec61883
@@ -84,7 +109,10 @@ RDEPEND="
 	libass? ( media-libs/libass:= )
 	lirc? ( app-misc/lirc )
 	nvdec? ( x11-drivers/nvidia-drivers )
-	opengl? ( dev-qt/qtbase:6[opengl] )
+	opengl? ( 
+		dev-qt/qtbase:6[opengl]
+		virtual/opengl
+	)
 	pulseaudio? ( media-libs/libpulse )
 	systemd? ( sys-apps/systemd:= )
 	vaapi? ( media-libs/libva:=[X] )
@@ -119,26 +147,13 @@ RDEPEND="
 	drm? ( x11-libs/libdrm )
 	udf? ( dev-libs/libudfread )
 	vulkan? (
-		dev-util/vulkan-headers
-		media-libs/vulkan-layers
+		dev-qt/qtbase:6[vulkan]
 		media-libs/vulkan-loader
 	)
 	glslang? ( dev-util/glslang )
 	egl? ( media-libs/mesa[egl(+)] )
-	fftw? ( sci-libs/fftw:3.0=[threads] )
-	webengine? ( dev-qt/qtwebengine )
+	webengine? ( dev-qt/qtwebengine:6 )
 	sqlite? ( dev-db/sqlite )
-	wayland? (
-		dev-libs/wayland
-		dev-libs/wayland-protocols
-		dev-qt/qtwayland
-	)
-"
-DEPEND="
-	${RDEPEND}
-	dev-lang/yasm
-	sys-kernel/linux-headers
-	x11-base/xorg-proto
 	perl? (
 		dev-perl/DBD-mysql
 		dev-perl/DBI
@@ -148,32 +163,45 @@ DEPEND="
 		dev-perl/Net-UPnP
 		dev-perl/XML-Simple
 	)
-"
-BDEPEND="
-	virtual/pkgconfig
-	opengl? ( virtual/opengl )
+	wayland? (
+		dev-libs/wayland
+		dev-libs/wayland-protocols
+		dev-qt/qtwayland:6
+	)
 	python? (
 		${PYTHON_DEPS}
-		$(python_gen_any_dep '
+		$(python_gen_cond_dep '
 			dev-python/python-dateutil[${PYTHON_USEDEP}]
 			dev-python/lxml[${PYTHON_USEDEP}]
 			dev-python/mysqlclient[${PYTHON_USEDEP}]
-			dev-python/pip[${PYTHON_USEDEP}]
+			dev-python/requests[${PYTHON_USEDEP}]
 			dev-python/requests-cache[${PYTHON_USEDEP}]
+		')
+	)
+"
+DEPEND="
+	${RDEPEND}
+	sys-kernel/linux-headers
+	x11-base/xorg-proto
+	vulkan? ( dev-util/vulkan-headers )
+"
+BDEPEND="
+	dev-lang/yasm
+	virtual/pkgconfig
+	python? (
+		${PYTHON_DEPS}
+		$(python_gen_cond_dep '
+			dev-python/pip[${PYTHON_USEDEP}]
 			dev-python/wheel[${PYTHON_USEDEP}]
+			dev-python/setuptools[${PYTHON_USEDEP}]
 		')
 	)
 "
 
-python_check_deps() {
-	use python || return 0
-	python_has_version "dev-python/python-dateutil[${PYTHON_USEDEP}]" &&
-	python_has_version "dev-python/lxml[${PYTHON_USEDEP}]" &&
-	python_has_version "dev-python/mysqlclient[${PYTHON_USEDEP}]" &&
-	python_has_version "dev-python/requests-cache[${PYTHON_USEDEP}]" &&
-	python_has_version "dev-python/pip[${PYTHON_USEDEP}]" &&
-	python_has_version "dev-python/wheel[${PYTHON_USEDEP}]"
-}
+PATCHES=(
+    "${FILESDIR}"/mythtv-36.0-ffmpeg-vulkan.patch
+    "${FILESDIR}"/mythtv-36.0-vulkan-headers.patch
+)
 
 pkg_pretend() {
 	if use autostart; then
@@ -187,8 +215,15 @@ pkg_pretend() {
 }
 
 pkg_setup() {
-	use python && python-any-r1_pkg_setup
+	if use java; then
+		java-pkg-opt-2_pkg_setup
+	fi
+
+	if use python; then
+		python-single-r1_pkg_setup
+	fi
 }
+
 
 src_prepare() {
 	default
@@ -196,12 +231,6 @@ src_prepare() {
 	# Perl bits need to go into vendor_perl and not site_perl
 	sed -e "s:pure_install:pure_install INSTALLDIRS=vendor:" \
 		-i "${S}"/bindings/perl/Makefile || die "Cannot convert site_perl to vendor_perl!"
-
-    # Forward Vulkan configuration to bundled FFmpeg
-    sed -i \
-        -e 's/^ffmpeg_optenable vdpau libxml2 libass dxva2$/& vulkan/' \
-        "${S}"/configure ||
-        die "Failed to patch FFmpeg Vulkan configuration"
 }
 
 src_configure() {
@@ -217,14 +246,13 @@ src_configure() {
 
 	if use debug; then
 		myconf+=( --compile-type=debug )
-		myconf+=( --enable-valgrind ) # disables timeouts for valgrind memory debugging
 	else
 		myconf+=( --compile-type=release )
 	fi
 
 	# Build boosters
-	has ccache "${FEATURES}" || myconf+=( --disable-ccache )
-	has distcc "${FEATURES}" || myconf+=( --disable-distcc )
+	has ccache ${FEATURES} || myconf+=( --disable-ccache )
+	has distcc ${FEATURES} || myconf+=( --disable-distcc )
 
 	# CPU settings
 	# Mythtv's configure is borrowed from ffmpeg,
@@ -313,7 +341,7 @@ src_configure() {
 		$(use_enable vdpau)
 		$(use_enable opengl)
 		$(use_enable vulkan)
-		$(use_enable opengl egl)
+		$(use_enable egl)
 		$(use_enable drm)
 		$(use_enable drm drm_video)
 	)
@@ -327,20 +355,21 @@ src_configure() {
 		$(use_enable fontconfig)
 	)
 
-	# Bindings
-	if use perl && use python; then
-		myconf+=( --with-bindings=perl,python )
-	elif use perl; then
-		myconf+=( --without-bindings=python )
+	# Language bindings
+	myconf+=( --without-bindings=perl,python,php )
+
+	if use perl; then
 		myconf+=( --with-bindings=perl )
-	elif use python; then
-		myconf+=( --without-bindings=perl )
-		myconf+=( --with-bindings=python )
-	else
-		myconf+=( --without-bindings=perl,python )
 	fi
-	use python && myconf+=( --python="${EPYTHON}" )
-	myconf+=( $(use_enable java bdjava) )
+
+	if use python; then
+		myconf+=(
+			--with-bindings=python
+			--python="${EPYTHON}"
+		)
+	fi
+
+	myconf+=( "$(use_enable java bdjava)" )
 
 	# External codec library options (used for mythffmpeg and streaming transcode)
 	# lame is required for some broadcasts for silence detection of commercials
@@ -358,8 +387,8 @@ src_configure() {
 		$(use_enable alsa)
 		$(use_enable libass)
 		$(use_enable fontconfig libfontconfig)
-		$(use_enable freetype libfreetype)
-		$(use_enable zlib)
+		--enable-libfreetype
+		--enable-zlib
 		$(use_enable pulseaudio libpulse)
 	)
 
@@ -394,9 +423,6 @@ src_configure() {
 	# libavformat/mpegts-mythtv.c:3731:21: note: type 'const struct FFInputFormat' should match type 'struct AVInputFormat'
 	filter-lto
 
-	# Needed just like ffmpeg (bug #860987)
-	tc-is-lto && myconf+=( --enable-lto )
-
 	if tc-is-cross-compiler ; then
 		myconf+=( --enable-cross-compile --arch=$(tc-arch-kernel) )
 		myconf+=( --cross-prefix="${CHOST}"- )
@@ -406,7 +432,6 @@ src_configure() {
 	# --build --host --infodir --localstatedir --sysconfdir
 
 	edo ./configure \
-		--prefix="${EPREFIX}/usr" \
 		--cc="$(tc-getCC)" \
 		--cxx="$(tc-getCXX)" \
 		--ar="$(tc-getAR)" \
@@ -427,7 +452,6 @@ src_install() {
 	emake V=1 STRIP="true" INSTALL_ROOT="${D}" install
 	use python && python_optimize  # does all packages by default
 	dodoc AUTHORS README
-	readme.gentoo_create_doc
 
 	insinto /usr/share/mythtv/database
 	doins database/*
@@ -466,32 +490,40 @@ src_install() {
 	fi
 
 	if use autostart; then
-		newenvd - 95mythtv <<- _EOF_
-			CONFIG_PROTECT=\"$(egethome mythtv)\"
-		_EOF_
-		insinto $(egethome mythtv)
+		local mythhome
+		mythhome=$(egethome mythtv) || die "Cannot determine MythTV home"
+		[[ -n ${mythhome} ]] || die "Empty MythTV home"
+
+		newenvd - 95mythtv <<< "CONFIG_PROTECT=\"${mythhome}\""
+		insinto "${mythhome}"
 		newins "${FILESDIR}"/bash_profile .bash_profile
 		newins "${FILESDIR}"/xinitrc-r1 .xinitrc
 	fi
 
 	# Make Python files executable but not files named "__init__.py"
-	find "${ED}/usr/share/mythtv" -type f -name '*.py' -exec expr \( {} : '.*__init__.py' \) = 0 \; \
-		-exec chmod a+x {} \; || die "Failed to make python file $(basename ${file}) executable"
+	find "${ED}/usr/share/mythtv" \
+		-type f \
+		-name '*.py' \
+		! -name '__init__.py' \
+		-exec chmod a+x {} + || die
 
 	# Ensure that Python scripts are executed by Python 2
 	use python && python_fix_shebang "${ED}/usr/share/mythtv"
 
 	# Make shell & perl scripts executable
-	find "${ED}" -type f \( -name '*.sh' -o -name '*.pl' \) -exec chmod a+x {} \; \
-		|| die "Failed to make script executable"
-}
-
-pkg_postinst() {
-	readme.gentoo_print_elog
+	find "${ED}" -type f \
+		\( -name '*.sh' -o -name '*.pl' \) \
+		-exec chmod a+x {} + || die
 }
 
 pkg_config() {
-	if [[ -e "${EROOT}"/usr/bin/mysql ]]; then
-		"${EROOT}"/usr/bin/mysql -u root -p < "${EROOT}"/usr/share/mythtv/database/mc.sql
-	fi
+	local mysql="${EROOT}/usr/bin/mysql"
+
+	[[ -x ${mysql} ]] || die "MySQL client not installed"
+
+	einfo "Initializing a local MythTV database."
+
+	"${mysql}" -u root -p \
+		< "${EROOT}/usr/share/mythtv/database/mc.sql" ||
+		die "MythTV database initialization failed"
 }

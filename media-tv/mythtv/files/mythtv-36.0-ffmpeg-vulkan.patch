@@ -1,0 +1,11 @@
+--- a/configure
++++ b/configure
+@@ -5701,7 +5701,7 @@
+ ffmpeg_optset host_ld
+ ffmpeg_optset ar nm ranlib
+ ffmpeg_optenable cross_compile libmp3lame libx264 libx265 libvpx libxvid
+-ffmpeg_optenable vdpau libxml2 libass dxva2
++ffmpeg_optenable vdpau libxml2 libass dxva2 vulkan
+ ffmpeg_optenable libbluray libfontconfig libfreetype libiec61883
+ 
+ if test $target_os = "android"; then
